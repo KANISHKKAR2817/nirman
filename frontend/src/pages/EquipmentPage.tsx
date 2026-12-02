@@ -8,14 +8,8 @@ import {
   Truck,
   Plus,
   Search,
-  Filter,
-  Wrench,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
   Gauge,
   Box,
-  IndianRupee,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -84,7 +78,7 @@ export const EquipmentPage: React.FC = () => {
         prev.map((e) => (e.id === eq.id ? { ...e, status: newStatus } : e))
       );
       triggerRefresh();
-    } catch (err) {
+    } catch {
       setEquipmentList((prev) =>
         prev.map((e) => (e.id === eq.id ? { ...e, status: newStatus } : e))
       );
@@ -102,14 +96,33 @@ export const EquipmentPage: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
+  const inUseCount = equipmentList.filter(
+    (e) => (e.status || e.operationalStatus) === 'IN_USE'
+  ).length;
+  const maintenanceCount = equipmentList.filter(
+    (e) => (e.status || e.operationalStatus) === 'MAINTENANCE'
+  ).length;
+  const avgUtilization = equipmentList.length
+    ? Math.round(
+        equipmentList.reduce((acc, e) => acc + (e.utilizationPercentage || 0), 0) /
+          equipmentList.length
+      )
+    : 0;
+  const hourlyFleetBurn = equipmentList
+    .filter((e) => (e.status || e.operationalStatus) === 'IN_USE')
+    .reduce((acc, e) => acc + (e.hourlyOperatingCost || 0), 0);
+
   return (
-    <div className="space-y-6 pb-12 animate-in fade-in duration-300">
+    <div className="space-y-6 pb-12 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-extrabold tracking-tight font-display flex items-center gap-2.5">
             <Truck className="w-6 h-6 text-emerald-500" />
-            Heavy Machinery & Equipment Telemetry
+            Heavy Machinery & Plant Telemetry
           </h1>
           <p className="text-xs text-slate-400 mt-1">
             Tower cranes, hydraulic excavators, batching pumps, utilization analytics, and preventive maintenance.
@@ -122,10 +135,44 @@ export const EquipmentPage: React.FC = () => {
         </button>
       </div>
 
+      {/* Fleet Telemetry Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Total Site Fleet</div>
+          <div className="text-2xl font-extrabold font-mono tabular-nums mt-1">{equipmentList.length}</div>
+          <div className="text-[11px] text-emerald-500 mt-0.5">{inUseCount} actively operating</div>
+        </div>
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Mean Utilization</div>
+          <div className="text-2xl font-extrabold font-mono tabular-nums mt-1 text-blue-500">
+            {avgUtilization}%
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5">Across registered plant</div>
+        </div>
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Active Hourly Burn</div>
+          <div className="text-2xl font-extrabold font-mono tabular-nums mt-1 text-emerald-500">
+            ₹{hourlyFleetBurn.toLocaleString()}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5">Operating units / hr</div>
+        </div>
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Under Maintenance</div>
+          <div
+            className={`text-2xl font-extrabold font-mono tabular-nums mt-1 ${
+              maintenanceCount > 0 ? 'text-amber-500' : 'text-emerald-500'
+            }`}
+          >
+            {maintenanceCount}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5">Scheduled service checks</div>
+        </div>
+      </div>
+
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
             placeholder="Search equipment by code, model name, or category..."
@@ -137,7 +184,7 @@ export const EquipmentPage: React.FC = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="select-field sm:w-48"
+          className="select-field sm:w-52"
         >
           <option value="ALL">All Operational Statuses</option>
           <option value="AVAILABLE">Available / Ready</option>
@@ -148,115 +195,144 @@ export const EquipmentPage: React.FC = () => {
       </div>
 
       {/* Equipment Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((eq) => {
-          const eqStatus = eq.status || eq.operationalStatus || 'AVAILABLE';
-          const isUnderMaintenance = eqStatus === 'MAINTENANCE';
-          return (
-            <div
-              key={eq.id}
-              className={`panel-card p-5 relative flex flex-col justify-between transition-all ${
-                isUnderMaintenance ? 'border-amber-700/60' : 'hover:border-slate-700'
-              }`}
-            >
-              <div>
-                <div className="flex items-start justify-between">
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700">
-                    {eq.code || eq.equipmentCode}
-                  </span>
-                  <Badge
-                    variant={
-                      eqStatus === 'IN_USE'
-                        ? 'info'
-                        : eqStatus === 'AVAILABLE'
-                        ? 'success'
-                        : eqStatus === 'MAINTENANCE'
-                        ? 'warning'
-                        : 'danger'
-                    }
-                    size="sm"
-                  >
-                    {eqStatus.replace('_', ' ')}
-                  </Badge>
-                </div>
-
-                <h3 className="font-bold text-base text-white mt-3 line-clamp-1">{eq.name}</h3>
-                <div className="flex items-center gap-2 mt-1 text-xs text-slate-400 font-mono">
-                  <span>{eq.category.replace('_', ' ')}</span>
-                  <span>•</span>
-                  <span>{eq.currentZone || 'Site Ground'}</span>
-                </div>
-
-                {/* Utilization Gauge */}
-                <div className="mt-4 space-y-1.5 bg-slate-950/60 p-3 rounded-lg border border-slate-800">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-400 flex items-center gap-1.5">
-                      <Gauge className="w-3.5 h-3.5 text-blue-400" /> Operating Utilization
+      {filtered.length === 0 ? (
+        <div className="panel-card p-10 text-center space-y-2">
+          <div className="text-sm font-bold">No equipment assets match your filter</div>
+          <p className="text-xs text-slate-400">
+            Adjust the search term or operational status filter to view plant units.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((eq) => {
+            const eqStatus = eq.status || eq.operationalStatus || 'AVAILABLE';
+            const isUnderMaintenance = eqStatus === 'MAINTENANCE';
+            return (
+              <div
+                key={eq.id}
+                className={`panel-card p-5 relative flex flex-col justify-between transition-all ${
+                  isUnderMaintenance ? 'border-amber-500/45' : 'hover:border-emerald-500/35'
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-500 border border-emerald-500/25">
+                      {eq.code || eq.equipmentCode}
                     </span>
-                    <span className="font-mono text-emerald-400">{eq.utilizationPercentage}%</span>
+                    <Badge
+                      variant={
+                        eqStatus === 'IN_USE'
+                          ? 'info'
+                          : eqStatus === 'AVAILABLE'
+                          ? 'success'
+                          : eqStatus === 'MAINTENANCE'
+                          ? 'warning'
+                          : 'danger'
+                      }
+                      size="sm"
+                    >
+                      {eqStatus.replace('_', ' ')}
+                    </Badge>
                   </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        eq.utilizationPercentage > 85 ? 'bg-amber-500' : 'bg-emerald-500'
-                      }`}
-                      style={{ width: `${eq.utilizationPercentage}%` }}
-                    />
+
+                  <h3 className="font-display font-bold text-base mt-3 line-clamp-1">{eq.name}</h3>
+                  <div className="flex items-center gap-2 mt-1 text-xs text-slate-400 font-mono">
+                    <span>{eq.category.replace('_', ' ')}</span>
+                    <span>•</span>
+                    <span className="truncate">{eq.currentZone || 'Site Ground'}</span>
+                  </div>
+
+                  {/* Utilization Gauge */}
+                  <div
+                    className="mt-4 space-y-1.5 p-3 rounded-xl border"
+                    style={{
+                      backgroundColor: 'var(--bg-muted)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-slate-400 flex items-center gap-1.5">
+                        <Gauge className="w-3.5 h-3.5 text-blue-500" /> Operating Utilization
+                      </span>
+                      <span className="font-mono text-emerald-500 tabular-nums">
+                        {eq.utilizationPercentage}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-500/15 h-2 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          eq.utilizationPercentage > 85 ? 'bg-amber-500' : 'bg-emerald-500'
+                        }`}
+                        style={{ width: `${eq.utilizationPercentage}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Maintenance & Telemetry Details */}
+                  <div className="mt-4 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Assigned Operator</span>
+                      <span className="font-medium">{eq.assignedOperator || 'Unassigned'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Operating Cost</span>
+                      <span className="font-mono text-emerald-500 font-bold tabular-nums">
+                        ₹{eq.hourlyOperatingCost}/hr
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Next Service</span>
+                      <span className="font-mono text-slate-400 tabular-nums">
+                        {eq.nextMaintenanceDate}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Maintenance & Telemetry Details */}
-                <div className="mt-4 space-y-2 text-xs text-slate-300">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Assigned Operator:</span>
-                    <span className="font-medium text-white">{eq.assignedOperator || 'Unassigned'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Hourly Operating Cost:</span>
-                    <span className="font-mono text-emerald-400 font-bold">
-                      ₹{eq.hourlyOperatingCost}/hr
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Next Service Inspection:</span>
-                    <span className="font-mono text-slate-300">{eq.nextMaintenanceDate}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Status Actions */}
-              <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleUpdateStatus(eq, 'IN_USE')}
-                    className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-blue-300 text-[10px] font-bold border border-slate-700"
-                  >
-                    In Use
-                  </button>
-                  <button
-                    onClick={() => handleUpdateStatus(eq, 'AVAILABLE')}
-                    className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[10px] font-bold border border-slate-700"
-                  >
-                    Free
-                  </button>
-                  <button
-                    onClick={() => handleUpdateStatus(eq, 'MAINTENANCE')}
-                    className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 text-[10px] font-bold border border-slate-700"
-                  >
-                    Service
-                  </button>
-                </div>
-                <Link
-                  to="/digital-twin"
-                  className="text-xs text-emerald-400 hover:underline flex items-center gap-1 font-semibold"
+                {/* Segmented Status Actions */}
+                <div
+                  className="mt-5 pt-3.5 border-t flex items-center justify-between gap-2"
+                  style={{ borderColor: 'var(--border-subtle)' }}
                 >
-                  <Box className="w-3.5 h-3.5" /> 3D Pin
-                </Link>
+                  <div
+                    className="inline-flex rounded-lg p-0.5 border"
+                    style={{
+                      backgroundColor: 'var(--bg-muted)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    {(
+                      [
+                        { status: 'IN_USE', label: 'In Use', active: 'bg-blue-500 text-white' },
+                        { status: 'AVAILABLE', label: 'Free', active: 'bg-emerald-500 text-white' },
+                        { status: 'MAINTENANCE', label: 'Service', active: 'bg-amber-500 text-white' },
+                      ] as const
+                    ).map((btn) => (
+                      <button
+                        key={btn.status}
+                        onClick={() => handleUpdateStatus(eq, btn.status)}
+                        className={`px-2 py-1 rounded-md text-[10px] font-bold transition-colors ${
+                          eqStatus === btn.status
+                            ? btn.active
+                            : 'text-slate-400 hover:text-emerald-500'
+                        }`}
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                  </div>
+                  <Link
+                    to="/digital-twin"
+                    className="text-xs text-emerald-500 hover:underline flex items-center gap-1 font-semibold"
+                  >
+                    <Box className="w-3.5 h-3.5" /> 3D Pin
+                  </Link>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Modal: Add Equipment */}
       <Modal
@@ -266,9 +342,9 @@ export const EquipmentPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleAddEquipment} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Equipment Asset Tag *
               </label>
               <input
@@ -281,7 +357,7 @@ export const EquipmentPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Equipment / Model Name *
               </label>
               <input
@@ -295,9 +371,9 @@ export const EquipmentPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Machinery Category
               </label>
               <select
@@ -313,7 +389,7 @@ export const EquipmentPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Initial Zone / Bay
               </label>
               <input
@@ -325,9 +401,9 @@ export const EquipmentPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Certified Operator
               </label>
               <input
@@ -340,7 +416,7 @@ export const EquipmentPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Hourly Operating Cost (₹)
               </label>
               <input
@@ -349,12 +425,15 @@ export const EquipmentPage: React.FC = () => {
                 onChange={(e) =>
                   setNewEquipment({ ...newEquipment, hourlyOperatingCost: Number(e.target.value) })
                 }
-                className="input-field"
+                className="input-field font-mono"
               />
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 flex justify-end gap-2">
+          <div
+            className="pt-4 border-t flex justify-end gap-2"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
             <button
               type="button"
               onClick={() => setIsAddModalOpen(false)}

@@ -2,27 +2,308 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-canvas: #f3f6fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-muted: #eef2f7;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --grid-line: rgba(15, 23, 42, 0.04);
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+}
+
+html.dark {
+  --bg-canvas: #070b12;
+  --bg-surface: #0d131f;
+  --bg-elevated: #141c2b;
+  --bg-muted: #0a0f18;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --grid-line: rgba(148, 163, 184, 0.035);
+  --scrollbar-track: #0a0f18;
+  --scrollbar-thumb: #263248;
+}
+
 @layer base {
   body {
-    @apply bg-slate-950 text-slate-100 font-sans selection:bg-construction-500 selection:text-white;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   }
 }
 
-/* Custom industrial scrollbars */
+@layer components {
+  .blueprint-bg {
+    background-color: var(--bg-canvas);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .panel-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.875rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  html.dark .panel-card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  .panel-header {
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .btn-primary {
+    color: #ffffff;
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold
+      bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-600
+      border border-emerald-400/30 shadow-sm shadow-emerald-950/30
+      active:scale-[0.98] transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap cursor-pointer;
+  }
+
+  .btn-secondary {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold
+      hover:border-emerald-500/50 active:scale-[0.98] transition-all duration-150
+      disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap cursor-pointer;
+  }
+
+  .btn-outline-danger {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold
+      bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-300 border border-red-500/30
+      hover:border-red-500/50 active:scale-[0.98] transition-all duration-150
+      disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap cursor-pointer;
+  }
+
+  .input-field {
+    background-color: var(--bg-muted);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    @apply w-full rounded-lg px-3 py-2 text-xs placeholder:text-slate-500
+      focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500
+      transition-all duration-150;
+  }
+
+  .select-field {
+    background-color: var(--bg-muted);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    @apply w-full rounded-lg px-3 py-2 text-xs font-medium cursor-pointer
+      focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500
+      transition-all duration-150;
+  }
+}
+
+/* Light-mode compatibility layer for legacy dark utility classes across pages */
+html:not(.dark) .text-white {
+  color: #0f172a;
+}
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-slate-900\/90,
+html:not(.dark) .bg-slate-900\/95,
+html:not(.dark) .bg-slate-900\/60 {
+  background-color: #ffffff;
+}
+html:not(.dark) .bg-slate-950,
+html:not(.dark) .bg-slate-950\/40,
+html:not(.dark) .bg-slate-950\/60,
+html:not(.dark) .bg-slate-950\/70 {
+  background-color: #f8fafc;
+}
+html:not(.dark) .bg-slate-800,
+html:not(.dark) .bg-slate-800\/80 {
+  background-color: #f1f5f9;
+}
+html:not(.dark) .border-slate-800,
+html:not(.dark) .border-slate-800\/80,
+html:not(.dark) .border-slate-700,
+html:not(.dark) .border-slate-700\/80 {
+  border-color: #e2e8f0;
+}
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200,
+html:not(.dark) .text-slate-300 {
+  color: #1e293b;
+}
+html:not(.dark) .text-slate-400 {
+  color: #475569;
+}
+html:not(.dark) .bg-emerald-600.text-white,
+html:not(.dark) .btn-primary,
+html:not(.dark) .btn-primary .text-white {
+  color: #ffffff;
+}
+
+/* Precision scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: var(--scrollbar-track);
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: #475569;
+}
+
+/* Smooth fade/slide helper animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Tower Crane Rigging & Module Placement Choreography */
+@keyframes craneModulePlace {
+  0% {
+    opacity: 0;
+    transform: translate3d(115%, -190px, 0) rotate(3.2deg) scale(0.96);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(68%, -165px, 0) rotate(2.6deg) scale(0.97);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(0%, -140px, 0) rotate(-1.6deg) scale(0.99);
+  }
+  52% {
+    transform: translate3d(0%, -132px, 0) rotate(0.9deg) scale(0.99);
+  }
+  74% {
+    transform: translate3d(0%, 4px, 0) rotate(-0.35deg) scale(1);
+  }
+  82% {
+    transform: translate3d(0%, -2px, 0) rotate(0deg) scale(1);
+  }
+  90%, 100% {
+    opacity: 1;
+    transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes craneCablesRig {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.75);
+  }
+  10%, 74% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  84% {
+    opacity: 0.9;
+    transform: translateY(-28px) scaleY(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scaleY(0.15);
+  }
+}
+
+@keyframes craneGantryPresence {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  10%, 78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0.28;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes craneTrolleyTrack {
+  0% {
+    transform: translateX(185px);
+  }
+  38%, 78% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-140px);
+  }
+}
+
+@keyframes craneDatumLock {
+  0%, 62% {
+    opacity: 0.35;
+    transform: scale(0.995);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1.015);
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45), 0 0 28px rgba(16, 185, 129, 0.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+    box-shadow: none;
+  }
+}
+
+.animate-crane-module {
+  animation: craneModulePlace 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+.animate-crane-cables {
+  animation: craneCablesRig 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+.animate-crane-gantry {
+  animation: craneGantryPresence 2.8s ease-out both;
+}
+
+.animate-crane-trolley {
+  animation: craneTrolleyTrack 2.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-crane-datum {
+  animation: craneDatumLock 2.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-crane-module,
+  .animate-crane-cables,
+  .animate-crane-gantry,
+  .animate-crane-trolley,
+  .animate-crane-datum {
+    animation: none !important;
+  }
 }

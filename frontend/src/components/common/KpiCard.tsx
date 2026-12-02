@@ -30,45 +30,47 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   return (
     <div
       onClick={() => linkTo && navigate(linkTo)}
-      className={`p-4 rounded-xl border bg-slate-900/90 transition-all duration-200 relative overflow-hidden group ${
-        linkTo ? 'cursor-pointer hover:border-construction-500/60 hover:shadow-lg hover:shadow-construction-950/20 hover:-translate-y-0.5' : ''
-      } ${
-        alert
-          ? 'border-amber-600/40 bg-gradient-to-br from-amber-950/20 to-slate-900/90'
-          : 'border-slate-800 hover:border-slate-700'
-      }`}
+      className={`panel-card p-4 relative overflow-hidden group ${
+        linkTo
+          ? 'cursor-pointer hover:border-emerald-500/50 hover:-translate-y-0.5 hover:shadow-panel'
+          : ''
+      } ${alert ? 'border-amber-500/40 bg-amber-500/[0.04]' : ''}`}
     >
-      {/* Background soft ambient accent */}
-      <div className="absolute -right-6 -bottom-6 w-20 h-20 rounded-full bg-construction-500/5 group-hover:bg-construction-500/10 transition-colors pointer-events-none" />
-
-      <div className="flex items-start justify-between">
-        <span className="text-xs font-semibold text-slate-400 tracking-wide uppercase">{title}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-slate-400 tracking-wide uppercase truncate">
+          {title}
+        </span>
         <div
-          className={`p-2 rounded-lg border ${
+          className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
             alert
-              ? 'bg-amber-950/60 text-amber-400 border-amber-800/60'
-              : 'bg-slate-800 text-construction-400 border-slate-700/80 group-hover:border-construction-500/40'
+              ? 'bg-amber-500/12 text-amber-500 border-amber-500/30'
+              : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20 group-hover:border-emerald-500/40'
           }`}
         >
-          <Icon className="w-4 h-4" />
+          <Icon className="w-3.5 h-3.5" />
         </div>
       </div>
 
-      <div className="mt-3 flex items-baseline gap-2">
-        <div className="text-2xl font-black tracking-tight text-white font-mono">{value}</div>
+      <div className="mt-2.5 flex items-baseline gap-2">
+        <div
+          className="text-xl sm:text-2xl font-extrabold tracking-tight font-mono tabular-nums"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          {value}
+        </div>
         {statusBadge && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20">
             {statusBadge}
           </span>
         )}
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
         <span className="truncate">{subtitle}</span>
         {change && (
           <span
-            className={`flex items-center font-semibold ${
-              isPositiveChange ? 'text-emerald-400' : 'text-red-400'
+            className={`inline-flex items-center font-semibold shrink-0 tabular-nums ${
+              isPositiveChange ? 'text-emerald-500' : 'text-red-500'
             }`}
           >
             {isPositiveChange ? (

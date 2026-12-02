@@ -47,6 +47,16 @@ export const api = {
     const res = await apiClient.post('/auth/login', credentials);
     return res.data;
   },
+  register: async (payload: {
+    username: string;
+    email: string;
+    password: string;
+    fullName: string;
+    role: string;
+  }) => {
+    const res = await apiClient.post('/auth/register', payload);
+    return res.data;
+  },
   getCurrentUser: async () => {
     const res = await apiClient.get('/auth/me');
     return res.data;

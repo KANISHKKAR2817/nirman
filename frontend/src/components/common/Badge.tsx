@@ -8,12 +8,12 @@ interface BadgeProps {
 
 export const Badge: React.FC<BadgeProps> = ({ children, variant = 'neutral', size = 'sm' }) => {
   const variantStyles = {
-    success: 'bg-emerald-950/70 text-emerald-300 border-emerald-800/60',
-    warning: 'bg-amber-950/70 text-amber-300 border-amber-800/60',
-    danger: 'bg-red-950/70 text-red-300 border-red-800/60',
-    info: 'bg-blue-950/70 text-blue-300 border-blue-800/60',
-    neutral: 'bg-slate-800 text-slate-300 border-slate-700',
-    purple: 'bg-purple-950/70 text-purple-300 border-purple-800/60',
+    success: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
+    warning: 'bg-amber-500/12 text-amber-600 dark:text-amber-300 border-amber-500/30',
+    danger: 'bg-red-500/12 text-red-600 dark:text-red-300 border-red-500/30',
+    info: 'bg-blue-500/12 text-blue-600 dark:text-blue-300 border-blue-500/30',
+    neutral: 'bg-slate-500/12 text-slate-600 dark:text-slate-300 border-slate-500/25',
+    purple: 'bg-violet-500/12 text-violet-600 dark:text-violet-300 border-violet-500/30',
   };
 
   const sizeStyles = {
@@ -23,7 +23,7 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'neutral', siz
 
   return (
     <span
-      className={`inline-flex items-center gap-1 font-semibold rounded-full border ${variantStyles[variant]} ${sizeStyles[size]}`}
+      className={`inline-flex items-center gap-1.5 font-semibold rounded-full border leading-none ${variantStyles[variant]} ${sizeStyles[size]}`}
     >
       {children}
     </span>

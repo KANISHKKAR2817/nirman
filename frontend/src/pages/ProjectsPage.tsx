@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useProject } from '../context/ProjectContext';
 import { api } from '../services/api';
-import { Project, Milestone } from '../types';
+import { Project } from '../types';
 import { Badge } from '../components/common/Badge';
 import { Modal } from '../components/common/Modal';
 import {
@@ -12,10 +12,8 @@ import {
   Building,
   User,
   IndianRupee,
-  Activity,
-  CheckCircle2,
-  Clock,
   ArrowRight,
+  CheckCircle2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -63,7 +61,6 @@ export const ProjectsPage: React.FC = () => {
       triggerRefresh();
     } catch (err) {
       console.error('Failed to create project:', err);
-      // Local optimistic addition for smooth UX
       const fallback: Project = {
         id: Date.now(),
         ...newProject,
@@ -85,12 +82,21 @@ export const ProjectsPage: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
+  const totalPortfolioBudget = projectList.reduce((acc, p) => acc + (p.totalBudget || 0), 0);
+  const activeCount = projectList.filter((p) => p.status === 'ACTIVE').length;
+  const avgProgress = projectList.length
+    ? (projectList.reduce((acc, p) => acc + (p.progressPercentage || 0), 0) / projectList.length).toFixed(1)
+    : '0.0';
+
   return (
-    <div className="space-y-6 pb-12 animate-in fade-in duration-300">
+    <div className="space-y-6 pb-12 animate-fade-in">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-extrabold tracking-tight font-display flex items-center gap-2.5">
             <FolderGit2 className="w-6 h-6 text-emerald-500" />
             Capital Projects Portfolio
           </h1>
@@ -100,14 +106,44 @@ export const ProjectsPage: React.FC = () => {
         </div>
         <button onClick={() => setIsCreateModalOpen(true)} className="btn-primary">
           <Plus className="w-4 h-4" />
-          Create New Project
+          Initialize Project
         </button>
+      </div>
+
+      {/* Portfolio Telemetry Summary Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Tracked Sites</div>
+          <div className="text-2xl font-extrabold font-mono tabular-nums mt-1">{projectList.length}</div>
+          <div className="text-[11px] text-emerald-500 mt-0.5">{activeCount} active construction</div>
+        </div>
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Portfolio Capital</div>
+          <div className="text-2xl font-extrabold font-mono tabular-nums mt-1 text-emerald-500">
+            ₹{(totalPortfolioBudget / 10000000).toFixed(2)} Cr
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5">Approved contract value</div>
+        </div>
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Mean Completion</div>
+          <div className="text-2xl font-extrabold font-mono tabular-nums mt-1 text-blue-500">
+            {avgProgress}%
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5">Weighted across sites</div>
+        </div>
+        <div className="panel-card p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Active Twin Focus</div>
+          <div className="text-sm font-bold font-mono text-emerald-500 truncate mt-2">
+            {currentProject?.code || 'NIRMAN-SRT-01'}
+          </div>
+          <div className="text-[11px] text-slate-400 truncate mt-0.5">{currentProject?.name}</div>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
             placeholder="Search projects by name, code, or client..."
@@ -119,7 +155,7 @@ export const ProjectsPage: React.FC = () => {
         <select
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
-          className="select-field sm:w-48"
+          className="select-field sm:w-52"
         >
           <option value="ALL">All Project Statuses</option>
           <option value="ACTIVE">Active Construction</option>
@@ -129,94 +165,114 @@ export const ProjectsPage: React.FC = () => {
       </div>
 
       {/* Projects Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((proj) => {
-          const isSelected = currentProject?.id === proj.id;
-          return (
-            <div
-              key={proj.id}
-              className={`panel-card p-5 relative flex flex-col justify-between transition-all ${
-                isSelected
-                  ? 'border-emerald-500/80 shadow-emerald-950/30 ring-1 ring-emerald-500/30'
-                  : 'hover:border-slate-700'
-              }`}
-            >
-              <div>
-                <div className="flex items-start justify-between">
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700">
-                    {proj.code}
-                  </span>
-                  <Badge variant={proj.status === 'ACTIVE' ? 'success' : 'neutral'} size="sm">
-                    {proj.status}
-                  </Badge>
+      {filtered.length === 0 ? (
+        <div className="panel-card p-10 text-center space-y-2">
+          <div className="text-sm font-bold">No projects match your filter</div>
+          <p className="text-xs text-slate-400">
+            Try clearing your search query or switching the status filter.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((proj) => {
+            const isSelected = currentProject?.id === proj.id;
+            return (
+              <div
+                key={proj.id}
+                className={`panel-card p-5 relative flex flex-col justify-between transition-all ${
+                  isSelected
+                    ? 'border-emerald-500/70 ring-1 ring-emerald-500/30 shadow-glow-emerald'
+                    : 'hover:border-emerald-500/35'
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-500 border border-emerald-500/25">
+                      {proj.code}
+                    </span>
+                    <Badge variant={proj.status === 'ACTIVE' ? 'success' : 'neutral'} size="sm">
+                      {proj.status}
+                    </Badge>
+                  </div>
+
+                  <h3 className="font-display font-bold text-base mt-3 line-clamp-1">{proj.name}</h3>
+                  <p className="text-xs text-slate-400 mt-1 line-clamp-2 min-h-[2rem]">
+                    {proj.description}
+                  </p>
+
+                  {/* Progress Bar */}
+                  <div className="mt-4 space-y-1.5">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-slate-400">Construction Progress</span>
+                      <span className="text-emerald-500 font-mono tabular-nums">
+                        {proj.progressPercentage}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-500/15 h-2 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full transition-all duration-500"
+                        style={{ width: `${proj.progressPercentage}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Key Attributes */}
+                  <div
+                    className="mt-4 pt-4 border-t space-y-2 text-xs text-slate-400"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate">{proj.client || 'Apex Urban Developers'}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>Lead PM: {proj.projectManager || 'Rajesh Sharma'}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <IndianRupee className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="font-mono tabular-nums">
+                        Budget: ₹{(proj.totalBudget / 10000000).toFixed(2)} Cr
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="font-mono text-[11px] tabular-nums">
+                        {proj.startDate} → {proj.plannedCompletionDate}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <h3 className="font-bold text-base text-white mt-3 line-clamp-1">{proj.name}</h3>
-                <p className="text-xs text-slate-400 mt-1 line-clamp-2">{proj.description}</p>
-
-                {/* Progress Bar */}
-                <div className="mt-4 space-y-1.5">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-400">Construction Progress</span>
-                    <span className="text-emerald-400 font-mono">{proj.progressPercentage}%</span>
-                  </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                      style={{ width: `${proj.progressPercentage}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Key Attributes */}
-                <div className="mt-4 pt-4 border-t border-slate-800/80 space-y-2 text-xs text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="truncate">{proj.client || 'Apex Urban Developers'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>Lead PM: {proj.projectManager || 'Rajesh Sharma'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <IndianRupee className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="font-mono">
-                      Budget: ₹{(proj.totalBudget / 10000000).toFixed(2)} Cr
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="font-mono text-slate-400">
-                      {proj.startDate} to {proj.plannedCompletionDate}
-                    </span>
-                  </div>
+                {/* Action Buttons */}
+                <div
+                  className="mt-5 pt-3.5 border-t flex items-center justify-between gap-2"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <button
+                    onClick={() => setCurrentProject(proj)}
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
+                      isSelected
+                        ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35'
+                        : 'btn-secondary py-1.5'
+                    }`}
+                  >
+                    {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    {isSelected ? 'Active In Twin' : 'Activate Twin'}
+                  </button>
+                  <Link
+                    to="/digital-twin"
+                    onClick={() => setCurrentProject(proj)}
+                    className="text-xs text-emerald-500 hover:underline flex items-center gap-1 font-semibold"
+                  >
+                    Open 3D <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
-
-              {/* Action Buttons */}
-              <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between">
-                <button
-                  onClick={() => setCurrentProject(proj)}
-                  className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all ${
-                    isSelected
-                      ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/80'
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                  }`}
-                >
-                  {isSelected ? '✓ Active In Twin' : 'Set as Current Project'}
-                </button>
-                <Link
-                  to="/digital-twin"
-                  onClick={() => setCurrentProject(proj)}
-                  className="text-xs text-emerald-400 hover:underline flex items-center gap-1 font-semibold"
-                >
-                  3D View <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Modal: Create New Project */}
       <Modal
@@ -226,9 +282,9 @@ export const ProjectsPage: React.FC = () => {
         maxWidth="lg"
       >
         <form onSubmit={handleCreateProject} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Project Name *
               </label>
               <input
@@ -241,7 +297,7 @@ export const ProjectsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Project Code *
               </label>
               <input
@@ -250,13 +306,13 @@ export const ProjectsPage: React.FC = () => {
                 placeholder="e.g. NTP-BLR-02"
                 value={newProject.code}
                 onChange={(e) => setNewProject({ ...newProject, code: e.target.value })}
-                className="input-field uppercase"
+                className="input-field uppercase font-mono"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">
               Project Description / BIM Scope
             </label>
             <textarea
@@ -268,9 +324,9 @@ export const ProjectsPage: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Client / Developer
               </label>
               <input
@@ -281,7 +337,7 @@ export const ProjectsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Assigned Project Manager
               </label>
               <input
@@ -293,9 +349,9 @@ export const ProjectsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Start Date
               </label>
               <input
@@ -306,7 +362,7 @@ export const ProjectsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Target Completion
               </label>
               <input
@@ -319,7 +375,7 @@ export const ProjectsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                 Total Budget (₹)
               </label>
               <input
@@ -328,12 +384,15 @@ export const ProjectsPage: React.FC = () => {
                 onChange={(e) =>
                   setNewProject({ ...newProject, totalBudget: Number(e.target.value) })
                 }
-                className="input-field"
+                className="input-field font-mono"
               />
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 flex justify-end gap-2">
+          <div
+            className="pt-4 border-t flex justify-end gap-2"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
             <button
               type="button"
               onClick={() => setIsCreateModalOpen(false)}
